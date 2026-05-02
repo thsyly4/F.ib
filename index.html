@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+
+<html lang="ar" dir="rtl">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>اختبار تحصيلي تجريبي - فيزياء</title>
+
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+    <style>
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; padding: 20px; text-align: center; }
+
+        .quiz-container { max-width: 850px; margin: auto; background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-top: 10px solid #2980b9; }
+
+        .school-name { font-size: 26px; color: #2c3e50; font-weight: bold; }
+
+        .teacher-name { font-size: 18px; color: #555; margin-top: 5px; }
+
+        #login-screen { padding: 40px 20px; }
+
+        input[type="text"] { padding: 12px; width: 80%; max-width: 300px; border: 2px solid #ddd; border-radius: 8px; font-size: 18px; margin-bottom: 20px; text-align: center; }
+
+        .start-btn { padding: 12px 50px; font-size: 20px; background: #27ae60; color: white; border: none; border-radius: 8px; cursor: pointer; transition: 0.3s; }
+
+        .timer-bar { width: 100%; background: #eee; height: 12px; border-radius: 6px; margin: 20px 0; overflow: hidden; display: none; }
+
+        #progress { width: 100%; height: 100%; background: #e67e22; transition: width 1s linear; }
+
+        .question { font-size: 22px; margin-bottom: 20px; color: #2c3e50; font-weight: 600; line-height: 1.5; }
+
+        .q-image { max-width: 100%; height: auto; max-height: 300px; margin-bottom: 20px; border-radius: 10px; border: 1px solid #ddd; display: none; }
+
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        button.opt-btn { padding: 18px; font-size: 17px; cursor: pointer; border: 2px solid #e0e0e0; border-radius: 12px; background: #fff; transition: 0.2s; font-weight: 500; }
+
+        .correct { background-color: #2ecc71 !important; color: white !important; border-color: #27ae60 !important; }
+
+        .wrong { background-color: #e74c3c !important; color: white !important; border-color: #c0392b !important; }
+
+        #next-btn { margin-top: 30px; padding: 12px 40px; font-size: 20px; background: #34495e; color: white; border: none; border-radius: 8px; cursor: pointer; display: none; }
+
+        .footer { margin-top: 25px; font-size: 16px; color: #7f8c8d; border-top: 1px solid #eee; padding-top: 15px; display: none; }
+
+    </style>
+
+</head>
+
+<body>
+
+
+
+<div class="quiz-container">
+
+    <div class="school-info">
+
+        <div class="school-name">ثانوية الأمير عبدالمجيد بن عبدالعزيز</div>
+
+        <div class="teacher-name">إعداد الأستاذ: إبراهيم الاسمري</div>
+
+        <h2 style="color: #2980b9;">اختبار تحصيلي تجريبي</h2>
+
+    </div>
+
+
+
+    <div id="login-screen">
+
+        <input type="text" id="student-name" placeholder="اسم الطالب الثلاثي" autocomplete="off">
+
+        <br>
+
+        <button class="start-btn" onclick="startQuiz()">ابدأ الاختبار</button>
+
+    </div>
+
+
+
+    <div id="quiz-content" style="display: none;">
+
+        <div class="timer-bar" id="t-bar"><div id="progress"></div></div>
+
+        <div id="quiz-box">
+
+            <div class="question" id="question-text"></div>
+
+            <img id="question-image" class="q-image" src="" alt="توضيح للسؤال">
+
+            <div class="options" id="options-container"></div>
+
+        </div>
+
+        <button id="next-btn" onclick="nextQuestion()">السؤال التالي ←</button>
+
+        <div class="footer" id="quiz-footer">
+
+            المختبر: <span id="display-name" style="font-weight: bold;"></span> | السؤال: <span id="current-num">1</span> / <span id="total-num">80</span>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<script>
+
+    (function() { emailjs.init("OA0p-zWa6flRluOaD"); })();
+
+
+
+    const allQuestions = [
+
+        { "text": "1- علم يدرس الطاقة والمادة والعلاقة بينهما ..", "options": {"أ": "علم الكيمياء", "ب": "علم الأحياء", "ج": "علم الأرض", "د": "علم الفيزياء"}, "answer": "د" },
+
+        { "text": "2- تفسير قابل للاختبار .", "options": {"أ": "الفرضية", "ب": "القانون", "ج": "المبدأ", "د": "النظرية"}, "answer": "أ" },
+
+        { "text": "3- لكي تثبت صحة الفرضية نحتاج إلى ..", "options": {"أ": "التجريب", "ب": "الملاحظة", "ج": "التحليل", "د": "الاستنتاج"}, "answer": "أ" },
+
+        { "text": "4- مقارنة كمية مجهولة بأخرى معيارية ..", "options": {"أ": "القياس", "ب": "الدقة", "ج": "الضبط", "د": "الطريقة العلمية"}, "answer": "أ" },
+
+        { "text": "5- دقة قياس الأداء تساوي ..", "options": {"أ": "نصف قيمة أصغر تدريج", "ب": "نصف قيمة أكبر تدريج", "ج": "ربع قيمة أصغر تدريج", "د": "ربع قيمة أكبر تدريج"}, "answer": "أ" },
+
+        { "text": "6- إحدى الكميات التالية كمية فيزيائية متجهة ..", "options": {"أ": "الزمن", "ب": "الإزاحة", "ج": "الكتلة", "د": "المسافة"}, "answer": "ب" },
+
+        { "text": "7- النظام الدولي يرمز - اختصاراً - له بالرمز ..", "options": {"أ": "SI", "ب": "MI", "ج": "TR", "د": "GI"}, "answer": "أ" },
+
+        { "text": "8- أي الوحدات التالية وحدة لكمية أساسية في النظام العالمي ؟", "options": {"أ": "التسلا (T)", "ب": "الفولت (V)", "ج": "الأمبير (A)", "د": "الأوم (Ω)"}, "answer": "ج" },
+
+        { "text": "9- المسافة بين مدينتي الطائف وجدة 180km , كم تكون هذه المسافة بالأمتار ؟", "options": {"أ": "180x10^3", "ب": "1800", "ج": "180x10 ^-4", "د": "180x10^6"}, "answer": "أ" },
+
+        { "text": "10- كم Hz في 0.6MHz ؟", "options": {"أ": "6x10^7", "ب": "6x10^6", "ج": "6x10^5", "د": "0.6x10^6"}, "answer": "ج" },
+
+        { "text": "11- أي القيم التالية تساوي 86.2cm ؟", "options": {"أ": "8.62m ", "ب": "0.862mm ", "ج": "862dm ", "د": "8.62x10^-4 km"}, "answer": "د" },
+
+        { "text": "12- الإزاحة تمثل مقدار التغير في موقع الجسم في اتجاه معين .", "options": {"أ": "حركة", "ب": "موقع", "ج": "سرعة", "د": "تسارع"}, "answer": "ب" },
+
+        { "text": "13- سيارة سباق تزداد سرعتها من 4m/s إلى 36m/s خلال فترة زمنية مقدارها 4s, إن تسارع السيارة بوحدة m/s^2 يساوي ..", "options": {"أ": "7", "ب": "8", "ج": "9", "د": "10"}, "answer": "ب" },
+
+        { "text": "14- إذا بدأ جسم الحركة من السكون بتسارع 5m/s^2 فما سرعة الجسم بعد أن يقطع مسافة 10m ؟", "options": {"أ": " 2m/s", "ب": " 5m/s", "ج": " 8m/s", "د": " 10m/s"}, "answer": "د" },
+
+        { "text": "15- في الرسم البياني المجاور: سيارة قطعت طريقها على أربع مراحل، أي المراحل أكبر تسارعاً؟", "image": "https://i.postimg.cc/GhMS0yRV/Screenshot-20260501-121506.jpg", "options": {"أ": "1", "ب": "2", "ج": "3", "د": "4"}, "answer": "ج" },
+
+        { "text": "16- قذف جسم لأعلى بسرعة ابتدائية 100m/s , كم ستصبح سرعته بعد 5s ؟", "options": {"أ": "5m/s", "ب": "l         ( 100+5 )m/s", "ج": "l         (100-5×9.8)m/s", "د": "l       (100+5×9.8)m/s"}, "answer": "ج" },
+
+        { "text": "17- شخص كتلته على الأرض 100kg , كم تكون كتلته على سطح القمر ؟", "options": {"أ": "0kg", "ب": "100kg", "ج": "160kg", "د": "980kg"}, "answer": "ب" },
+
+        { "text": "18- تقف نحلة على حافة عجلة دوارة وعلى بُعد 2m من المركز, فإذا كان مقدار السرعة المناسبة للنحلة 3m/s ؛ فما مقدار تسارعها المركزي ؟", "options": {"أ": " 18m/s2", "ب": " 6m/s2", "ج": " 4.5m/s2", "د": " 1.5m/s2"}, "answer": "ج" },
+
+        { "text": "19-حسب قانون كبار الثالث فإن الزمن الدوري (T) لكوكب حول الشمس يتناسب مع بعده عن الشمس (r) حسب التالي.", "options": {"أ": "T^2 ∝ r^3", "ب": "T^3 ∝ r^2", "ج": "T^3 ∝ 1/r^2", "د": "T^3 ∝ 1/r^3"}, "answer": "أ" },
+
+        { "text": "20- في الشكل المجاور : ينزلق جسم وزنه W على سطح مائل بدون احتكاك، أي الأسهم يمثل القوة العموديةFN؟", "image": "https://i.postimg.cc/KjmfgZPn/Screenshot-20260501-125928.jpg", "options": {"أ": "1", "ب": "2", "ج": "3", "د": "4"}, "answer": "ب" },
+
+        { "text": "21- الإزاحة الزاوية التي يقطعها عقرب الدقائق خلال نصف دورة بالراديان ..", "options": {"أ": "2π", "ب": "π", "ج": "60/π", "د": "120/π"}, "answer": "ب" },
+
+        { "text": "22- إذا كانت الإزاحة الزاوية لجسم 150π rad فهذا يعني أن الجسم قطع ..", "options": {"أ": "75 دورة", "ب": "50 دورة", "ج": "25 دورة", "د": "5 دورة"}, "answer": "أ" },
+
+        { "text": "23- مقدار العزم الناشئ عن قوة 260N تؤثر عمودياً على نقطة تبعد 10cm عن محور الدوران بوحدة N.m ..", "options": {"أ": "0", "ب": "26", "ج": "260", "د": "2600"}, "answer": "ب" },
+
+        { "text": "24- يكون زخم النظام المكون من كرتين ثابتاً ومحفوظاً عندما يكون النظام ..", "options": {"أ": "مغلقاً ومفتوحاً", "ب": "مغلقاً ومعزولاً", "ج": "معزولاً ومفتوحاً", "د": "مفتوحاً"}, "answer": "ب" },
+
+        { "text": "25- دراجة هوائية كتلتها 50kg وزخمها 250kg.m/s , إن سرعتها تساوي ..", "options": {"أ": "0.25m/s", "ب": "25m/s", "ج": "5m/s", "د": "50m/s"}, "answer": "ج" },
+
+        { "text": "26- بندول كتلته 5kg طاقته 10J عند أقصى إزاحة له , كم تبلغ أقصى سرعة للبندول ؟", "options": {"أ": "0", "ب": "2m/s", "ج": "4m/s", "د": "10m/s"}, "answer": "ب" },
+
+        { "text": "27- قدرة محرك كهربائي ينجز شغلاً مقداره 30000J خلال 30s ..", "options": {"أ": "100W", "ب": "1000W", "ج": "30000W", "د": "900000W"}, "answer": "ب" },
+
+        { "text": "28- تنجز الآلة A كمية من الشغل في 130min , وتنجز الآلة B نفس الشغل في 60min..", "options": {"أ": "قدرة A مثلي قدرة B", "ب": "قدرة B مثلي قدرة A", "ج": "قدرة A = قدرة B", "د": "قدرة B > قدرة A"}, "answer": "د" },
+
+        { "text": "29- كفاءة آلة فائدتها الميكانيكية 0.2 وفائدتها الميكانيكية المثالية 0.4..", "options": {"أ": "20%", "ب": "80%", "ج": "60%", "د": "50%"}, "answer": "د" },
+
+        { "text": "30- درجة الحرارة على مقياس كلفن التي تقابل 50C° ..", "options": {"أ": "18", "ب": "82", "ج": "223", "د": "323"}, "answer": "د" },
+
+        { "text": "31- الطاقة الحرارية اللازمة لرفع درجة حرارة وحدة الكتل درجة سيليزية واحدة هي ..", "options": {"أ": "الحرارة النوعية", "ب": "درجة الحرارة", "ج": "الحرارة الكامنة للانصهار", "د": "الحرارة الكامنة للتصعيد"}, "answer": "أ" },
+
+        { "text": "32- إذا وقف شخص على رجل واحدة؛ فماذا سيحدث لكل من الوزن والضغط ؟", "options": {"أ": "الوزن والضغط لن يتغيرا", "ب": "الوزن لن يتغير والضغط سيزداد", "ج": "سينقص كل من الوزن والضغط", "د": "الوزن سيزداد والضغط سينقص"}, "answer": "ب" },
+
+        { "text": "33- يتناسب حجم الغاز طردياً مع درجة الحرارة عند ثبات الضغط ..", "options": {"أ": "قانون بويل", "ب": "قانون شارلز", "ج": "قانون جاي لوساك", "د": "قانون حفظ الطاقة"}, "answer": "ب" },
+
+        { "text": "34- خاصية ارتفاع الوقود في فتيلة القنديل تُعد إحدى تطبيقات ..", "options": {"أ": "قوى التماسك", "ب": "قوى التلاصق", "ج": "قوى اللزوجة", "د": "قوى الاحتكاك"}, "answer": "ب" },
+
+        { "text": "35- وقف أحمد (900N) على الطرف الكبير لمكبس هيدروليكي، وطارق (600N) على الصغير، ما نسبة مساحة المكبس الكبير للصغير للتوازن؟", "options": {"أ": "90", "ب": "60", "ج": "1.5", "د": "0.66"}, "answer": "ج" },
+
+        { "text": "36- نمط ثابت ومنتظم يتشكل عندما تنخفض درجة حرارة السائل ..", "options": {"أ": "الشبكة البلورية", "ب": "الشبكة غير البلورية", "ج": "المواد الصلبة المرنة", "د": "المواد الصلبة غير البلورية"}, "answer": "أ" },
+
+        { "text": "37- نابض ثابته 400N/m طاقة وضعه المرونية 50J , إن استطالته بالمتر تساوي ..", "options": {"أ": "4", "ب": "2", "ج": "0.5", "د": "0.25"}, "answer": "ج" },
+
+        { "text": "38- بندول بسيط طول خيطه l يساوي قيمة تسارع الجاذبية g , إن زمنه الدوري يساوي ..", "options": {"أ": "π", "ب": "2π", "ج": "2π^2", "د": "4π^2"}, "answer": "ب" },
+
+        { "text": "39- الزمن الدوري لموجة ترددها 10Hz يساوي ..", "options": {"أ": "100s", "ب": "1s", "ج": "0.1s", "د": "0.01s"}, "answer": "ج" },
+
+        { "text": "40- قطعت موجة صوتية ترددها 200Hz مسافة 100m خلال 0.5s , إن طولها الموجي ..", "options": {"أ": "4m", "ب": "2m", "ج": "1m", "د": "0.5m"}, "answer": "ج" },
+
+        { "text": "41- من الموجات الميكانيكية موجات ..", "options": {"أ": "الضوء", "ب": "الصوت", "ج": "الراديو", "د": "الميكروويف"}, "answer": "ب" },
+
+        { "text": "42- سرعة الصوت في الهواء تعتمد على ..", "options": {"أ": "علو الصوت", "ب": "مستوى الصوت", "ج": "سعة الموجة", "د": "درجة الحرارة"}, "answer": "د" },
+
+        { "text": "43- وحدة قياس مستوى الصوت هي ..", "options": {"أ": "الديسبيل", "ب": "الهرتز", "ج": "دبلر", "د": "الواط"}, "answer": "أ" },
+
+        { "text": "44- طول أقصر عمود هوائي مغلق في حالة رنين ..", "options": {"أ": "λ/4", "ب": "λ/3", "ج": "λ/2", "د": "λ"}, "answer": "أ" },
+
+        { "text": "45- مصباح استضاءته 2lx , ما التدفق الضوئي له على بُعد 5m ؟", "options": {"أ": "40π lm", "ب": "100π lm", "ج": "120π lm", "د": "200π lm"}, "answer": "د" },
+
+        { "text": "46- اللون المتمم للون الأصفر هو ..", "options": {"أ": "الأزرق", "ب": "الأخضر", "ج": "الأحمر", "د": "الأبيض"}, "answer": "أ" },
+
+        { "text": "47- وضع جسم على بُعد 15cm أمام مرآة مقعرة بُعدها البؤري 30cm , ما صفة الصورة؟", "options": {"أ": "حقيقية ومصغرة", "ب": "وهمية ومصغرة", "ج": "حقيقية ومكبرة", "د": "وهمية ومكبرة"}, "answer": "د" },
+
+        { "text": "48- مرآة كروية تكبيرها 3 , فإذا وضع أمامها جسم طوله 10cm فما طول الصورةبـcm؟", "options": {"أ": "60", "ب": "30", "ج": "20", "د": "10"}, "answer": "ب" },
+
+        { "text": "49- صور الأشياء التي يراها الشخص المصاب بقصر النظر تتكون ..", "options": {"أ": "أمام الشبكية", "ب": "خلف الشبكية", "ج": "فوق الشبكية", "د": "تحت الشبكية"}, "answer": "أ" },
+
+        { "text": "50- شحنة أي جسم مضاعفات صحيحة لشحنة ..", "options": {"أ": "قطرة الزيت", "ب": "النيوترون", "ج": "الفوتون", "د": "الإلكترون"}, "answer": "د" },
+
+        { "text": "51- ما مقدار القوة الكهربائية المؤثرة على الكترون شحنتة19-^10× 1.6 موجود في مجال شدته 200N/C تساوي ..", "options": {"أ": "22-^10× 8", "ب": "21-^10× 1.3", "ج": "17-^10×3.2", "د": "17^10× 3.2"}, "answer": "ج" },
+
+        { "text": "52- الوحدة J/C تكافئ ..", "options": {"أ": "الفولت (V)", "ب": "التسلا (T)", "ج": "الأمبير (A)", "د": "النيوتن (N)"}, "answer": "أ" },
+
+        { "text": "53- لنقل شحنة مقدارها 4C خلال فرق جهد 200V يلزم بذل شغل ..", "options": {"أ": "25J", "ب": "800J", "ج": "8000J", "د": "80000J"}, "answer": "ب" },
+
+        { "text": "54- وحدة الفاراد (F) تكافئ ..", "options": {"أ": "C.V", "ب": "C/V", "ج": "C.V^2", "د": "C/V^2"}, "answer": "ب" },
+
+        { "text": "55- مصباح مكتوب عليه 5.5W , فإذا كان فرق الجهد 220V فإن التيار يساوي ..", "options": {"أ": "0.025A", "ب": "0.025A", "ج": "100A", "د": "1000A"}, "answer": "أ" },
+
+        { "text": "56- مقاومة 2Ω فرق الجهد بين طرفيها 9V , إن شدة التيار المار فيها ..", "options": {"أ": "2A", "ب": "4.5A", "ج": "11A", "د": "18A"}, "answer": "ب" },
+
+        { "text": "57- القوة المغناطيسية المؤثرة في سلك طوله 5m وتيار 2A في مجال 0.6T ..", "options": {"أ": "60N", "ب": "30N", "ج": "15N", "د": "6N"}, "answer": "د" },
+
+        { "text": "58- القوة الدافعة الحثية المتولدة عند حركة سلك 1m بسرعة 4m/s في مجال 0.5T ..", "options": {"أ": "2V", "ب": "5.5V", "ج": "6V", "د": "8V"}, "answer": "أ" },
+
+        { "text": "59- أدت نتائج تجربة أشعة المهبط إلى التعرف على ..", "options": {"أ": "كتلة النواة", "ب": "شحنة الإلكترون", "ج": "شحنة البروتون", "د": "كتلة الإلكترون"}, "answer": "د" },
+
+        { "text": "60- كم تبلغ سرعة الموجات الكهرومغناطيسية في وسط ثابت العزل الكهربائي له 4علماً ان سرعة الضوء 3x10^8 m/s؟", "options": {"أ": "6x10^8 m/s", "ب": "3x10^8 m/s", "ج": "2x10^8 m/s", "د": "1.5x10^8 m/s"}, "answer": "د" },
+
+        { "text": "61- مكتشف الأشعة السينية هو ..", "options": {"أ": "فاراداي", "ب": "هرتز", "ج": "رونتجن", "د": "ماكسويل"}, "answer": "ج" },
+
+        { "text": "62- أي مما يلي يمكن أن يمثل طاقة الذرة المهتزة؟", "options": {"أ": "4/2hf", "ب": "5/3hf", "ج": "3/2hf", "د": "4/3hf"}, "answer": "أ" },
+
+        { "text": "63- انبعاث إلكترون عند سقوط إشعاع كهرومغناطيسي على جسم ..", "options": {"أ": "التأثير الضوئي", "ب": "التأثير الكهروضوئي", "ج": "تأثير دوبلر", "د": "تأثير كومبتون"}, "answer": "ب" },
+
+        { "text": "64- أصغر تردد للاشعة الساقطة يمكنها تحرير إلكترونات ..", "options": {"أ": "تردد الإشعاع", "ب": "تردد الفوتون", "ج": "تردد الضوء", "د": "تردد العتبة"}, "answer": "د" },
+
+        { "text": "65- إذا كانت طاقة الفوتون 5.5eV وإقتران الشغل 4.5eV ؛ فإن طاقة الإلكترون المتحرر ..", "options": {"أ": "1eV", "ب": "1.2eV", "ج": "10eV", "د": "24.75eV"}, "answer": "أ" },
+
+        { "text": "66- العلاقة بين مركز تكور المرآة المقعرة C وبُعدها البؤري f هي ..", "options": {"أ": "C = f", "ب": "C = 2f", "ج": "C = 1/2 f", "د": "C = 1/4 f"}, "answer": "ب" },
+
+        { "text": "67- يقاس ثابت كولوم K بوحدة :", "options": {"أ": "N.m^2/c^2", "ب": "N.c^2/m^2", "ج": "m^2.c^2/N", "د": "N/m^2.c^2"}, "answer": "أ" },
+
+        { "text": "68- إذا كانت شحنة قطرة زيت 6.4x10^-9  فإن عدد الإلكترونات الفائض ..", "options": {"أ": "4", "ب": "3", "ج": "2", "د": "1"}, "answer": "أ" },
+
+        { "text": "69- الشكل المجاور يمثل حركة جسم، أي العبارات صحيحة؟", "image": "https://i.postimg.cc/L58MHFbQ/Screenshot-20260501-121449.jpg", "options": {"أ": "بعد مرور 3s قطع الجسم 45m", "ب": "بعد مرور 4s قطع الجسم 5m", "ج": "بعد مرور 5s قطع الجسم 20m", "د": "بعد مرور 6s قطع الجسم 30m"}, "answer": "د" },
+
+        { "text": "70- في الشكل المجاور؛ عند مقارنة تركيز النواتج بالمتفاعلات عند الاتزان :", "image": "https://i.postimg.cc/xjBYB5DC/Screenshot-20260501-152450.jpg", "options": {"أ": "Aقريبة من منطقة الارتكاز ولها كتلة اكبر من B", "ب": "كتلة A تساوي كتلة B", "ج": "Aقريبة من منطقة الارتكاز ولها كتلة اصغر من B", "د": "وزن A يساوي وزن B"}, "answer": "أ" },
+
+        { "text": "71- في الشكل المجاور: إذا أزيح جسم بقوة متغيرة، فما الشغل المبذول بالجول؟", "image": "https://i.postimg.cc/qRPKtKY2/Screenshot-20260501-154805.jpg", "options": {"أ": "16J", "ب": "12J", "ج": "8J", "د": "6J"}, "answer": "ب" },
+
+        { "text": "72- في الشكل المجاور : المسافة بين B , A تُمثل ..", "image": "https://i.postimg.cc/1RWhZKkN/Screenshot-20260501-155148.jpg", "options": {"أ": "1/4λ", "ب": "1/3λ", "ج": "1/2λ", "د": "λ"}, "answer": "د" },
+
+        { "text": "73- أوجد الخطأ في الصورة المجاورة :", "image": "https://i.postimg.cc/sxWNSp2G/Screenshot-20260501-155600.jpg", "options": {"أ": "عدم انكسار الشعاع 1", "ب": "انكسار الشعاع 3 موازياً للسطح", "ج": "موقع الزاوية الحرجة θc", "د": "انتقال الأشعة من الماء للهواء"}, "answer": "ج" },
+
+        { "text": "74- أحسب المقاومة المكافئة للدائرة المجاورة :", "image": "https://i.postimg.cc/mg9gDq4n/Screenshot-20260501-160138.jpg", "options": {"أ": "18Ω", "ب": "9Ω", "ج": "3Ω", "د": "1.63Ω"}, "answer": "أ" },
+
+        { "text": "75- ما نوع الترانزستور الموضح في الشكل التالي؟", "image": "https://i.postimg.cc/L4zdJpg0/Screenshot-20260501-160455.jpg", "options": {"أ": "pnn", "ب": "pnp", "ج": "nnp", "د": "npn"}, "answer": "ب" },
+
+        { "text": "76- ما نوع الأشعة الناتجة من التفاعل النووي الموضح في الصورة؟", "image": "https://i.postimg.cc/HkrB7wP1/Screenshot-20260501-160932.jpg", "options": {"أ": "γ (جاما)", "ب": "α (ألفا)", "ج": "β (بيتا)", "د": "X (السينية)"}, "answer": "ب" },
+
+        { "text": "77- ما الرسم الصحيح من الدوائر الكهربائية التالية؟", "image": "https://i.postimg.cc/kg7H4bqJ/Screenshot-20260501-161911-edit-149954446833888.jpg", "options": {"أ": "الشكل A", "ب": "الشكل B", "ج": "الشكل C", "د": "الشكل D"}, "answer": "أ" },
+
+        { "text": "78- أي من الرموز التالية يمثل رمز المكثف الكهربائي؟", "image": "https://i.postimg.cc/zBTgmB21/Screenshot-20260501-162730.jpg", "options": {"أ": "الرمز A", "ب": "الرمز B", "ج": "الرمز C", "د": "الرمز D"}, "answer": "د" },
+
+        { "text": "79- يحاول طفل إمالة برميل ماء، في أي موضع من الأشكال التالية يكون مقدار القوة اللازمة للإمالة (F) أصغر ما يمكن ؟", "image": "https://i.postimg.cc/d1Jccx31/Screenshot-20260501-235749-edit-149738991491733.jpg", "options": {"أ": "الموضع A", "ب": "الموضع B", "ج": "الموضع C", "د": "الموضع D"}, "answer": "د" },
+
+        { "text": "80- يستخدم الليزر في أجهزة الهولوجرام وذلك لأنه :", "options": {"أ": "مترابط", "ب": "عالي الكثافة", "ج": "أحادي اللون", "د": "دقته عاليه"}, "answer": "أ" }
+
+    ];
+
+
+
+    let currentQuestionIndex = 0, score = 0, timeLeft = 60, timerInterval, studentName = "";
+
+
+
+    function startQuiz() {
+
+        studentName = document.getElementById('student-name').value;
+
+        if (!studentName.trim()) { alert("يرجى إدخال اسم الطالب أولاً"); return; }
+
+        document.getElementById('login-screen').style.display = 'none';
+
+        document.getElementById('quiz-content').style.display = 'block';
+
+        document.getElementById('t-bar').style.display = 'block';
+
+        document.getElementById('quiz-footer').style.display = 'block';
+
+        document.getElementById('display-name').innerText = studentName;
+
+        document.getElementById('total-num').innerText = allQuestions.length;
+
+        displayQuestion();
+
+    }
+
+
+
+    function displayQuestion() {
+
+        if (currentQuestionIndex >= allQuestions.length) { showFinalResult(); return; }
+
+        const q = allQuestions[currentQuestionIndex];
+
+        
+
+        document.getElementById('question-text').innerText = q.text;
+
+        const imgElement = document.getElementById('question-image');
+
+        if (q.image) {
+
+            imgElement.src = q.image;
+
+            imgElement.style.display = 'inline-block';
+
+        } else {
+
+            imgElement.style.display = 'none';
+
+        }
+
+
+
+        document.getElementById('current-num').innerText = currentQuestionIndex + 1;
+
+        document.getElementById('next-btn').style.display = 'none';
+
+        const container = document.getElementById('options-container');
+
+        container.innerHTML = '';
+
+        
+
+        Object.entries(q.options).forEach(([key, text]) => {
+
+            const btn = document.createElement('button');
+
+            btn.className = 'opt-btn';
+
+            btn.innerText = key + ") " + text;
+
+            btn.onclick = () => {
+
+                clearInterval(timerInterval);
+
+                disableButtons();
+
+                if (key === q.answer) { 
+
+                    btn.classList.add('correct'); 
+
+                    score++; 
+
+                } else { 
+
+                    btn.classList.add('wrong');
+
+                    document.querySelectorAll('.opt-btn').forEach(b => {
+
+                        if(b.innerText.startsWith(q.answer + ")")) b.classList.add('correct');
+
+                    });
+
+                }
+
+                document.getElementById('next-btn').style.display = 'inline-block';
+
+            };
+
+            container.appendChild(btn);
+
+        });
+
+        startTimer();
+
+    }
+
+
+
+    function startTimer() {
+
+        timeLeft = 60;
+
+        clearInterval(timerInterval);
+
+        timerInterval = setInterval(() => {
+
+            timeLeft--;
+
+            document.getElementById('progress').style.width = (timeLeft / 60 * 100) + "%";
+
+            if (timeLeft <= 0) { 
+
+                clearInterval(timerInterval); 
+
+                disableButtons(); 
+
+                document.getElementById('next-btn').style.display = 'inline-block'; 
+
+            }
+
+        }, 1000);
+
+    }
+
+
+
+    function disableButtons() {
+
+        document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+
+    }
+
+
+
+    function nextQuestion() {
+
+        currentQuestionIndex++;
+
+        displayQuestion();
+
+    }
+
+
+
+    function showFinalResult() {
+
+        emailjs.send('service_obho3bl', 'template_sxbb3nw', {
+
+            student_name: studentName,
+
+            score: score + " من " + allQuestions.length
+
+        });
+
+
+
+        document.getElementById('quiz-box').innerHTML = `
+
+            <h2>انتهى الاختبار</h2>
+
+            <div style="font-size: 60px; margin: 20px;">🏆</div>
+
+            <p style="font-size:24px; color:#27ae60; font-weight:bold;">النتيجة: ${score} من ${allQuestions.length}</p>
+
+            <p>تم إرسال نتيجتك بنجاح للأستاذ إبراهيم الاسمري.</p>
+
+            <button onclick="location.reload()" style="padding:12px 30px; background:#3498db; color:white; border:none; border-radius:8px; cursor:pointer; margin-top:10px;">إعادة الاختبار</button>
+
+        `;
+
+        document.getElementById('next-btn').style.display = 'none';
+
+        document.getElementById('t-bar').style.display = 'none';
+
+    }
+
+</script>
+
+</body>
+
+</html>
